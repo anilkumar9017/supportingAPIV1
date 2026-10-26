@@ -1,21 +1,22 @@
 const db = require('../../../config/database');
 
-async function updateEvent(databaseName, event) {
-  // Replace this placeholder table and columns with the tracking schema.
+async function storeEvent(databaseName, event) {
   const query = `
-    UPDATE tracking_geofence_status
-    SET geofence_status = @geofenceStatus,
-        latitude = @latitude,
-        longitude = @longitude,
-        event_timestamp = @eventTimestamp
-    OUTPUT INSERTED.tracking_number
-    WHERE tracking_number = @trackingNumber
+    INSERT INTO dbo.third_party_geofence_tracking_logs
+      (source, event_id, topic, payload)
+    OUTPUT INSERTED.id AS id
+    VALUES
+      ('NAVIREC', @eventId, @topic, @payload)
   `;
 
   const result = await db.executeQuery(databaseName, query, event, true);
-  return Array.isArray(result) && result.length > 0;
+  if (!Array.isArray(result) || result.length === 0) {
+    throw new Error('Geofence event insert did not return a log id');
+  }
+
+  return result[0].id;
 }
 
 module.exports = {
-  updateEvent
+  storeEvent
 };
