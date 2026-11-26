@@ -1432,6 +1432,8 @@ function parseCellValue(value, column) {
     switch (column.type) {
         case 'date':
             return value instanceof Date ? value : new Date(value);
+        case 'time':
+            return parseTimeValue(value);
         case 'number':
             return typeof value === 'number' ? value : parseFloat(value) || 0;
         case 'checkbox':
@@ -1444,10 +1446,67 @@ function parseCellValue(value, column) {
     }
 }
 
+function parseTimeValue(value) {
+    if (value instanceof Date) {
+        if (Number.isNaN(value.getTime())) {
+            throw new Error('Invalid time value: invalid Date');
+        }
+        return formatTimeParts(
+            value.getUTCHours(),
+            value.getUTCMinutes(),
+            value.getUTCSeconds(),
+            value.getUTCMilliseconds() ? String(value.getUTCMilliseconds()).padStart(3, '0') : ''
+        );
+    }
+
+    if (typeof value === 'number') {
+        if (!Number.isFinite(value) || value < 0 || value >= 1) {
+            throw new Error(`Invalid Excel time value '${value}'`);
+        }
+        const millisecondsInDay = 24 * 60 * 60 * 1000;
+        const milliseconds = Math.min(Math.round(value * millisecondsInDay), millisecondsInDay - 1);
+        const hours = Math.floor(milliseconds / 3600000);
+        const minutes = Math.floor((milliseconds % 3600000) / 60000);
+        const seconds = Math.floor((milliseconds % 60000) / 1000);
+        const fraction = milliseconds % 1000 ? String(milliseconds % 1000).padStart(3, '0') : '';
+        return formatTimeParts(hours, minutes, seconds, fraction);
+    }
+
+    if (typeof value !== 'string') {
+        throw new Error(`Invalid time value '${value}'`);
+    }
+
+    const match = value.trim().match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d)(?:\.(\d{1,7}))?)?\s*(AM|PM)?$/i);
+    if (!match) {
+        throw new Error(`Invalid time value '${value}'`);
+    }
+
+    let hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    const seconds = Number(match[3] || 0);
+    const meridiem = match[5]?.toUpperCase();
+    if (meridiem) {
+        if (hours < 1 || hours > 12) {
+            throw new Error(`Invalid time value '${value}'`);
+        }
+        hours = (hours % 12) + (meridiem === 'PM' ? 12 : 0);
+    } else if (hours > 23) {
+        throw new Error(`Invalid time value '${value}'`);
+    }
+
+    return formatTimeParts(hours, minutes, seconds, match[4] || '');
+}
+
+function formatTimeParts(hours, minutes, seconds, fraction = '') {
+    const normalizedFraction = fraction.replace(/0+$/, '');
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}${normalizedFraction ? `.${normalizedFraction}` : ''}`;
+}
+
 module.exports = {
     generateHierarchicalExcel,
     importHierarchicalExcel,
-    extractHierarchicalConfig
+    extractHierarchicalConfig,
+    parseCellValue
 };
 
 // Utility: validate an Excel file on disk against config (can be used for local debugging)
