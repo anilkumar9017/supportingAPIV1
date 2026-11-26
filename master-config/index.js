@@ -15,6 +15,7 @@ const costCenterConfig = require('./excell/cost-center-master.config');
 const tyreMasterConfig = require('./excell/tyre-master.config');
 const batteryMasterConfig = require('./excell/battery-master.config');
 const importStuffingConfig = require('./excell/import-stuffing.config');
+const fileExpenseSetupConfig = require('./excell/file-expense-setup.config');
 
 module.exports = {
     project: projectConfig,
@@ -27,6 +28,7 @@ module.exports = {
     businessPartner: businessPartnerConfig,
     partsType: partsTypeConfig,
     tripExpenseSetup: tripExpenseSetupConfig,
+    fileExpenseSetup: fileExpenseSetupConfig,
     tyreMaster: tyreMasterConfig,
     routeMaster: routeMasterConfig,
     maintenanceType: maintenanceTypeConfig,
