@@ -335,7 +335,9 @@ module.exports = {
                 labelField: 'account_code',
                 valueField: 'id'
             }
-        }
+        },
+
+        { header: 'log_inst', key: 'log_inst', type: 'number', width: 15 }
 
     ]
 

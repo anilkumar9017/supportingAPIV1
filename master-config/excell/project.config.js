@@ -80,6 +80,7 @@ module.exports = {
                 labelField: 'code',
                 valueField: 'id'
             }
-        }
+        },
+        { header: 'log_inst', key: 'log_inst', type: 'number', width: 15 }
     ]
 };

@@ -145,6 +145,12 @@ module.exports = {
             header: 'Total Amount',
             key: 'total_amount',
             type: 'number'
+        },
+
+        {
+            header: 'Log Inst',
+            key: 'log_inst',
+            type: 'number'
         }
     ]
 };

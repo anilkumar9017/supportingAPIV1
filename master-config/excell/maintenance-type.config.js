@@ -24,7 +24,9 @@ module.exports = {
             key: 'is_active',
             type: 'checkbox',
             values: ['Y', 'N']
-        }
+        },
+
+        { header: 'log_inst', key: 'log_inst', type: 'number', width: 15 }
 
     ]
 

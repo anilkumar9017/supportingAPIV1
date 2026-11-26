@@ -79,6 +79,8 @@ module.exports = {
             values: ['Y', 'N']
         },
 
+        { header: 'log_inst', key: 'log_inst', type: 'number', width: 15 }
+
         /* {
             header: 'Job Time Required',
             key: 'job_time_required',
