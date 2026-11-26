@@ -19,8 +19,12 @@ module.exports = {
         {
             header: 'Cost Center',
             key: 'costcenter',
-            type: 'text'
-        },
+            type: 'dropdown', dataType: 'text', width: 20, dropdown: {
+            sheetName: 'CostCenters',
+            query: 'select id, name from m_costcenters',
+            labelField: 'name',
+            valueField: 'id'
+        }}, 
         {
             header: 'Is Active',
             key: 'is_active',
