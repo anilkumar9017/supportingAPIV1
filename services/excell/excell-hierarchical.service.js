@@ -1409,6 +1409,8 @@ function formatCellValue(value, column) {
     switch (column.type) {
         case 'date':
             return value instanceof Date ? value : new Date(value);
+        case 'time':
+            return parseTimeValue(value);
         case 'number':
             return typeof value === 'number' ? value : parseFloat(value) || 0;
         case 'checkbox':
@@ -1506,7 +1508,8 @@ module.exports = {
     generateHierarchicalExcel,
     importHierarchicalExcel,
     extractHierarchicalConfig,
-    parseCellValue
+    parseCellValue,
+    formatCellValue
 };
 
 // Utility: validate an Excel file on disk against config (can be used for local debugging)
