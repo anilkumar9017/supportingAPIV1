@@ -1,17 +1,12 @@
 const db = require('../config/database');
 const axios = require('axios');
 
-async function getAllDataBaseName(){
+async function convertDatabaseConfig(databaseName){
     try {
-        const response = await axios.get(`https://logsuitedomainverify.dcctz.com/api/get-databases?access_token=${process.env.DEFAULT_DB_TOKEN}`, 
-        {
-            headers:{
-                'Content-Type': 'application/json'
-            }
-        });
+        const response = databaseName;
         //console.log("response database name ", response);
         const result = [];
-        for(let val of response?.data?.data){
+        for(let val of response){
             if(val?.DBName){
                 result.push({
                     name: val?.DBName, //database title name
@@ -45,6 +40,7 @@ async function fieldFormateSync(req, res) {
   try {
     const useApi = req.useApi || false;
     const databaseName = req.databaseName;
+    const dbListBody = req.body?.dbList || [];
 
     if (!databaseName) {
       return res.status(400).json({
@@ -64,14 +60,22 @@ async function fieldFormateSync(req, res) {
       });
     }
 
-    const dbList =  await getAllDataBaseName();
+    if (!dbListBody || dbListBody.length === 0) {
+        return res.status(404).json({
+          success: false,
+          message: 'No DB found',
+        });
+    }
+
+    const dbList = convertDatabaseConfig(dbListBody);
+    /* const dbList =  await getAllDataBaseName();
     //console.log("db list ", dbList);
     if (!dbList || dbList.length === 0) {
         return res.status(404).json({
           success: false,
           message: 'No DB found',
         });
-    }
+    } */
 
     // 2️ Prepare bulk values string
     const escape = (val) => {
