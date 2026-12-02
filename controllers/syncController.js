@@ -1,9 +1,9 @@
 const db = require('../config/database');
 const axios = require('axios');
 
-async function convertDatabaseConfig(databaseName){
+function convertDatabaseConfig(databaseList){
     try {
-        const response = databaseName;
+        const response = databaseList;
         //console.log("response database name ", response);
         const result = [];
         for(let val of response){
@@ -41,7 +41,6 @@ async function fieldFormateSync(req, res) {
     const useApi = req.useApi || false;
     const databaseName = req.databaseName;
     const dbListBody = req.body?.dbList || [];
-
     if (!databaseName) {
       return res.status(400).json({
         success: false,
@@ -60,13 +59,6 @@ async function fieldFormateSync(req, res) {
       });
     }
 
-    if (!dbListBody || dbListBody.length === 0) {
-        return res.status(404).json({
-          success: false,
-          message: 'No DB found',
-        });
-    }
-
     const dbList = convertDatabaseConfig(dbListBody);
     /* const dbList =  await getAllDataBaseName();
     //console.log("db list ", dbList);
@@ -76,6 +68,13 @@ async function fieldFormateSync(req, res) {
           message: 'No DB found',
         });
     } */
+
+    if (!dbList || dbList.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'No DB found',
+      });
+    }
 
     // 2️ Prepare bulk values string
     const escape = (val) => {
