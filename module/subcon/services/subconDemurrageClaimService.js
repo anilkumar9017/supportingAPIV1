@@ -196,7 +196,7 @@ async function deleteDemurrageClaim(databaseName, claimId, subcontractorId) {
   return { success: true, message: 'Demurrage claim deleted successfully.' };
 }
 
-async function uploadSupportingDocument(databaseName, claimId, supportingDocumentUrl, subcontractorId) {
+async function uploadSupportingDocument(databaseName, claimId, supportingDocumentFile, subcontractorId) {
   const claimRow = await db.executeQuery(
     databaseName,
     `SELECT dc.id FROM [subcon].[demurrage_claims] dc INNER JOIN [subcon].[shipment_orders] so ON so.id = dc.shipment_id WHERE dc.id = @id AND so.subcontractor_id = @subId`,
@@ -208,6 +208,32 @@ async function uploadSupportingDocument(databaseName, claimId, supportingDocumen
     const error = new Error('Demurrage claim not found');
     error.code = 'NOT_FOUND';
     throw error;
+  }
+
+  const path = require('path');
+  const os = require('os');
+  const mimeTypes = require('mime-types');
+  const uploadFile = require('../../../tools/backplace');
+  const fileName = path.basename(supportingDocumentFile);
+  const mimeType = mimeTypes.lookup(fileName);
+
+  if (!mimeType) {
+    throw new Error(`Unsupported supporting document type: ${path.extname(fileName)}`);
+  }
+
+  const uploadResponse = await uploadFile({
+    filePath: path.join(process.env.UPLOAD_TMP_DIR || os.tmpdir(), fileName),
+    fileName,
+    mimeType,
+    docType: 'demurrage-supporting-document',
+    domain: databaseName,
+    databaseName,
+    useApi: false
+  });
+  const supportingDocumentUrl = uploadResponse?.data?.public_url || uploadResponse?.public_url;
+
+  if (!supportingDocumentUrl) {
+    throw new Error('Supporting document upload failed');
   }
 
   await db.executeQuery(

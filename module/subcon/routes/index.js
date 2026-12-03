@@ -585,6 +585,15 @@ router.post('/load-agreements/accept', subconLoadAgreementController.acceptAgree
  *                   arr_border1_time:
  *                     type: string
  *                     format: date-time
+ *                   dep_border1_time:
+ *                     type: string
+ *                     format: date-time
+ *                   arr_border2_time:
+ *                     type: string
+ *                     format: date-time
+ *                   dep_border2_time:
+ *                     type: string
+ *                     format: date-time
  *                   arr_dest_time:
  *                     type: string
  *                     format: date-time
@@ -619,6 +628,13 @@ router.get('/shipments', subconShipmentController.getShipments);
  *               type: array
  *               items:
  *                 type: object
+ *                 properties:
+ *                   arr_border2_time:
+ *                     type: string
+ *                     format: date-time
+ *                   dep_border2_time:
+ *                     type: string
+ *                     format: date-time
  */
 router.post('/shipmentPOD', subconShipmentController.getShipmentsPOD);
 
@@ -666,6 +682,12 @@ router.post('/shipmentPOD', subconShipmentController.getShipmentsPOD);
  *                   type: string
  *                   format: date-time
  *                 dep_border1_time:
+ *                   type: string
+ *                   format: date-time
+ *                 arr_border2_time:
+ *                   type: string
+ *                   format: date-time
+ *                 dep_border2_time:
  *                   type: string
  *                   format: date-time
  *                 arr_dest_time:
@@ -755,6 +777,12 @@ router.get('/shipments/:id', subconShipmentController.getShipmentById);
  *                 type: string
  *                 format: date-time
  *               dep_border1_time:
+ *                 type: string
+ *                 format: date-time
+ *               arr_border2_time:
+ *                 type: string
+ *                 format: date-time
+ *               dep_border2_time:
  *                 type: string
  *                 format: date-time
  *               arr_dest_time:

@@ -4,7 +4,8 @@ const subconCommitService = require('./subconCommitService');
 async function getShipments(databaseName, subcontractorId) {
   const query = `
     SELECT s.id, s.dcc_shipment_ref, v.vehicle_reg_no, s.origin_location, s.destination_location,
-           s.dep_origin_time, s.arr_border1_time, s.dep_border1_time, s.arr_dest_time, s.offloaded_time, s.status, s.exception
+           s.dep_origin_time, s.arr_border1_time, s.dep_border1_time,
+           s.arr_border2_time, s.dep_border2_time, s.arr_dest_time, s.offloaded_time, s.status, s.exception
     FROM [subcon].[shipment_orders] s
     INNER JOIN [subcon].[vehicles] v ON s.vehicle_id = v.id
     WHERE s.subcontractor_id = @subId AND s.status IN ('dispatched', 'in_transit', 'delayed')
@@ -16,7 +17,8 @@ async function getShipments(databaseName, subcontractorId) {
 async function getShipmentsPOD(databaseName, subcontractorId, status) {
   const query = `
     SELECT s.id, s.dcc_shipment_ref, v.vehicle_reg_no, s.origin_location, s.destination_location,
-           s.dep_origin_time, s.arr_border1_time, s.dep_border1_time, s.arr_dest_time, s.offloaded_time, s.status, s.exception
+           s.dep_origin_time, s.arr_border1_time, s.dep_border1_time,
+           s.arr_border2_time, s.dep_border2_time, s.arr_dest_time, s.offloaded_time, s.status, s.exception
     FROM [subcon].[shipment_orders] s
     INNER JOIN [subcon].[vehicles] v ON s.vehicle_id = v.id
     WHERE s.subcontractor_id = @subId AND s.status = @status
@@ -29,7 +31,8 @@ async function getShipmentById(databaseName, shipmentId, subcontractorId) {
   const query = `
     SELECT s.id, s.subcontractor_id, s.dcc_shipment_ref, s.sap_doc_num, s.vehicle_id,
            s.origin_location, s.destination_location, s.dep_origin_time, s.arr_border1_time,
-           s.dep_border1_time, s.arr_dest_time, s.offloaded_time, s.gross_rate_lc,
+           s.dep_border1_time, s.arr_border2_time, s.dep_border2_time,
+           s.arr_dest_time, s.offloaded_time, s.gross_rate_lc,
            s.gross_rate_sys, s.status, s.pod_document_url, s.final_invoice_url,
            s.last_sync_date, s.createdate, s.updatedate, s.createdby, s.updatedby,
            s.log_inst, s.delivery_date, s.deliver_qty, s.short_qty, s.damage_qty,
@@ -55,6 +58,8 @@ async function updateShipmentOrder(databaseName, shipmentId, payload, updatedBy,
     'dep_origin_time',
     'arr_border1_time',
     'dep_border1_time',
+    'arr_border2_time',
+    'dep_border2_time',
     'arr_dest_time',
     'offloaded_time',
     'gross_rate_lc',
@@ -138,6 +143,36 @@ async function updateShipmentOrder(databaseName, shipmentId, payload, updatedBy,
 }
 
 async function uploadPODDocuments(databaseName, { shipmentId, podFile, deliveryStatus, receiverName, deliveryDate, exception, deliverQty, shortQty, damageQty, userId, subcontractorId }) {
+  let podUrl = null;
+  if (podFile) {
+    const path = require('path');
+    const os = require('os');
+    const mimeTypes = require('mime-types');
+    const uploadFile = require('../../../tools/backplace');
+    const fileName = path.basename(podFile);
+    const filePath = path.join(process.env.UPLOAD_TMP_DIR || os.tmpdir(), fileName);
+    const mimeType = mimeTypes.lookup(fileName);
+
+    if (!mimeType) {
+      throw new Error(`Unsupported POD document type: ${path.extname(fileName)}`);
+    }
+
+    const uploadResponse = await uploadFile({
+      filePath,
+      fileName,
+      mimeType,
+      docType: 'POD',
+      domain: databaseName,
+      databaseName,
+      useApi: false
+    });
+    podUrl = uploadResponse?.data?.public_url || uploadResponse?.public_url;
+
+    if (!podUrl) {
+      throw new Error('POD document upload failed');
+    }
+  }
+
   await db.executeQuery(
     databaseName,
     `
@@ -158,7 +193,7 @@ async function uploadPODDocuments(databaseName, { shipmentId, podFile, deliveryS
     {
       id: shipmentId,
       subId: subcontractorId,
-      podUrl: podFile ? `/uploads/${podFile}` : null,
+      podUrl,
       deliveryStatus,
       receiverName,
       deliveryDate,

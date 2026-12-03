@@ -162,9 +162,22 @@ async function updateVehicle(req, res) {
 async function updateMilestones(req, res) {
   try {
     const { data } = req.body;
-    const result = await subconService.updateMilestones(req.databaseName, data || [], req.user.id);
+    const result = await subconService.updateMilestones(
+      req.databaseName,
+      data || [],
+      req.user.id,
+      req.user.subcontractor_id
+    );
     res.json(result);
   } catch (error) {
+    if (error && error.code === 'INVALID') {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+
+    if (error && error.code === 'NOT_FOUND') {
+      return res.status(404).json({ success: false, message: error.message });
+    }
+
     res.status(500).json({ success: false, message: error.message || 'Failed to update tracking milestones' });
   }
 }
@@ -172,9 +185,13 @@ async function updateMilestones(req, res) {
 async function requestAdvance(req, res) {
   try {
     const payload = req.body;
-    const result = await subconService.requestAdvance(req.databaseName, payload);
+    const result = await subconService.requestAdvance(req.databaseName, payload, req.user.subcontractor_id);
     res.json(result);
   } catch (error) {
+    if (error && error.code === 'NOT_FOUND') {
+      return res.status(404).json({ success: false, message: error.message });
+    }
+
     res.status(500).json({ success: false, message: error.message || 'Failed to request advance' });
   }
 }
@@ -216,16 +233,24 @@ async function uploadDocuments(req, res) {
       return res.status(400).json({ success: false, message: 'Both POD and Invoice are required.' });
     }
 
-    const result = await subconService.uploadDocuments(req.databaseName, {
-      shipmentId,
-      podFile,
-      invFile,
-      invoiceNumber,
-      userId: req.user.id
-    });
+    const result = await subconService.uploadDocuments(
+      req.databaseName,
+      {
+        shipmentId,
+        podFile,
+        invFile,
+        invoiceNumber,
+        userId: req.user.id
+      },
+      req.user.subcontractor_id
+    );
 
     res.json(result);
   } catch (error) {
+    if (error && error.code === 'NOT_FOUND') {
+      return res.status(404).json({ success: false, message: error.message });
+    }
+
     res.status(500).json({ success: false, message: error.message || 'Failed to upload documents' });
   }
 }

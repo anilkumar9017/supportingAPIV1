@@ -170,7 +170,7 @@ async function acceptAgreement(databaseName, objAgreement, subcontractorId, user
   return { success: true, message: `Agreement updated.` };
 }
 
-async function updateMilestones(databaseName, updates, userId) {
+async function updateMilestones(databaseName, updates, userId, subcontractorId) {
   for (const update of updates) {
     const query = `
       UPDATE [subcon].[shipment_orders]
@@ -178,14 +178,16 @@ async function updateMilestones(databaseName, updates, userId) {
           status = @status,
           updatedate = GETUTCDATE(),
           updatedby = @updatedBy
-      WHERE id = @shipmentId
+      OUTPUT INSERTED.id AS id
+      WHERE id = @shipmentId AND subcontractor_id = @subcontractorId
     `;
 
-    await db.executeQuery(
+    const updatedRows = await db.executeQuery(
       databaseName,
       query,
       {
         shipmentId: update.shipmentId,
+        subcontractorId,
         timestampVal: update.timestamp,
         status: update?.status || 'in_transit',
         updatedBy: userId
@@ -193,22 +195,31 @@ async function updateMilestones(databaseName, updates, userId) {
       false
     );
 
+    if (!updatedRows || updatedRows.length === 0) {
+      const error = new Error('Shipment not found for the authenticated subcontractor');
+      error.code = 'NOT_FOUND';
+      throw error;
+    }
+
     await subconCommitService.commit(databaseName, 'subcon.shipment_orders', 'U', update.shipmentId);
   }
 
   return { success: true, message: 'Tracking milestones updated successfully.' };
 }
 
-async function requestAdvance(databaseName, { shipmentId, type, amount, amountSys, remarks }) {
+async function requestAdvance(databaseName, { shipmentId, type, amount, amountSys, remarks }, subcontractorId) {
   const result = await db.executeQuery(
     databaseName,
     `
       INSERT INTO [subcon].[advance_requests] (shipment_id, advance_type, amount_requested_lc, amount_requested_sys, status, requested_at, remarks)
       OUTPUT INSERTED.id
-      VALUES (@shipmentId, @type, @amountLc, @amountSys, 'pending', GETUTCDATE(), @remarks)
+      SELECT s.id, @type, @amountLc, @amountSys, 'pending', GETUTCDATE(), @remarks
+      FROM [subcon].[shipment_orders] s
+      WHERE s.id = @shipmentId AND s.subcontractor_id = @subcontractorId
     `,
     {
       shipmentId,
+      subcontractorId,
       type,
       amountLc: amount,
       amountSys: amountSys || null,
@@ -216,6 +227,12 @@ async function requestAdvance(databaseName, { shipmentId, type, amount, amountSy
     },
     false
   );
+
+  if (!result || result.length === 0) {
+    const error = new Error('Shipment not found for the authenticated subcontractor');
+    error.code = 'NOT_FOUND';
+    throw error;
+  }
 
   await subconCommitService.commit(databaseName, 'subcon.advance_requests', 'C', result[0]?.id);
   return { success: true, message: 'Advance request queued for SAP B1.' };
@@ -388,8 +405,57 @@ async function getDashboardOverview(databaseName, subcontractorId) {
   };
 }
 
-async function uploadDocuments(databaseName, { shipmentId, podFile, invFile, invoiceNumber, userId }) {
-  await db.executeQuery(
+async function uploadDocuments(databaseName, { shipmentId, podFile, invFile, invoiceNumber, userId }, subcontractorId) {
+  const shipments = await db.executeQuery(
+    databaseName,
+    `SELECT id FROM [subcon].[shipment_orders] WHERE id = @shipmentId AND subcontractor_id = @subcontractorId`,
+    { shipmentId, subcontractorId },
+    false
+  );
+
+  if (!shipments || shipments.length === 0) {
+    const error = new Error('Shipment not found for the authenticated subcontractor');
+    error.code = 'NOT_FOUND';
+    throw error;
+  }
+
+  const path = require('path');
+  const os = require('os');
+  const mimeTypes = require('mime-types');
+  const uploadFile = require('../../../tools/backplace');
+  const uploadDocument = async (file, docType) => {
+    if (!file) {
+      return null;
+    }
+
+    const fileName = path.basename(file);
+    const mimeType = mimeTypes.lookup(fileName);
+    if (!mimeType) {
+      throw new Error(`Unsupported ${docType} document type: ${path.extname(fileName)}`);
+    }
+
+    const uploadResponse = await uploadFile({
+      filePath: path.join(process.env.UPLOAD_TMP_DIR || os.tmpdir(), fileName),
+      fileName,
+      mimeType,
+      docType,
+      domain: databaseName,
+      databaseName,
+      useApi: false
+    });
+    const publicUrl = uploadResponse?.data?.public_url || uploadResponse?.public_url;
+
+    if (!publicUrl) {
+      throw new Error(`${docType} document upload failed`);
+    }
+
+    return publicUrl;
+  };
+
+  const podUrl = await uploadDocument(podFile, 'POD');
+  const invUrl = await uploadDocument(invFile, 'invoice');
+
+  const updatedRows = await db.executeQuery(
     databaseName,
     `
       UPDATE [subcon].[shipment_orders]
@@ -398,16 +464,24 @@ async function uploadDocuments(databaseName, { shipmentId, podFile, invFile, inv
           status = 'invoiced',
           updatedate = GETUTCDATE(),
           updatedby = @userId
-      WHERE id = @id
+      OUTPUT INSERTED.id AS id
+      WHERE id = @id AND subcontractor_id = @subcontractorId
     `,
     {
       id: shipmentId,
-      podUrl: podFile ? `/uploads/${podFile}` : null,
-      invUrl: invFile ? `/uploads/${invFile}` : null,
+      subcontractorId,
+      podUrl,
+      invUrl,
       userId
     },
     false
   );
+
+  if (!updatedRows || updatedRows.length === 0) {
+    const error = new Error('Shipment not found for the authenticated subcontractor');
+    error.code = 'NOT_FOUND';
+    throw error;
+  }
 
   return { success: true, message: 'Documents uploaded and sent to SAP B1.' };
 }

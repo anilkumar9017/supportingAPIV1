@@ -96,12 +96,14 @@ async function deleteDemurrageClaim(req, res) {
 async function uploadSupportingDocument(req, res) {
   try {
     const { id } = req.params;
-    const supportingDocumentUrl = req.file ? `/uploads/${req.file.filename}` : null;
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'Supporting document is required.' });
+    }
 
     const result = await subconDemurrageClaimService.uploadSupportingDocument(
       req.databaseName,
       id,
-      supportingDocumentUrl,
+      req.file.filename,
       req.user.subcontractor_id
     );
 

@@ -216,7 +216,7 @@ function validateIncidentCreate(req, res, next) {
 
 function validateIncidentUpdate(req, res, next) {
   const payload = req.body || {};
-  const allowedFields = ['shipment_id', 'incident_type', 'description', 'reported_date', 'is_resolved', 'severity', 'incident_location', 'resolution_notes', 'log_inst'];
+  const allowedFields = ['shipment_id', 'incident_type', 'incident_description', 'reported_at', 'is_resolved', 'severity', 'incident_location', 'resolution_notes', 'log_inst'];
   const providedFields = Object.keys(payload).filter((field) => allowedFields.includes(field));
   const errors = [];
 
@@ -293,6 +293,8 @@ function validateShipmentOrderUpdate(req, res, next) {
     'dep_origin_time',
     'arr_border1_time',
     'dep_border1_time',
+    'arr_border2_time',
+    'dep_border2_time',
     'arr_dest_time',
     'offloaded_time',
     'gross_rate_lc',
@@ -341,7 +343,7 @@ function validateShipmentOrderUpdate(req, res, next) {
     }
   });
 
-  ['dep_origin_time', 'arr_border1_time', 'dep_border1_time', 'arr_dest_time', 'offloaded_time', 'last_sync_date', 'delivery_date'].forEach((field) => {
+  ['dep_origin_time', 'arr_border1_time', 'dep_border1_time', 'arr_border2_time', 'dep_border2_time', 'arr_dest_time', 'offloaded_time', 'last_sync_date', 'delivery_date'].forEach((field) => {
     if (payload[field] !== undefined && payload[field] !== null && payload[field] !== '') {
       if (!isValidDate(payload[field])) {
         errors.push(`${field} must be a valid date/time string when provided.`);
