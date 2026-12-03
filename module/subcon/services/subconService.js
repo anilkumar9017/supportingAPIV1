@@ -222,7 +222,7 @@ async function requestAdvance(databaseName, { shipmentId, type, amount, amountSy
       subcontractorId,
       type,
       amountLc: amount,
-      amountSys: amountSys || null,
+      amountSys: amountSys ?? null,
       remarks: remarks || null
     },
     false
