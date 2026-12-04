@@ -211,9 +211,9 @@ async function requestAdvance(databaseName, { shipmentId, type, amount, amountSy
   const result = await db.executeQuery(
     databaseName,
     `
-      INSERT INTO [subcon].[advance_requests] (shipment_id, advance_type, amount_requested_lc, amount_requested_sys, status, requested_at, remarks)
+      INSERT INTO [subcon].[advance_requests] (subcontractor_id, shipment_id, advance_type, amount_requested_lc, amount_requested_sys, status, requested_at, remarks)
       OUTPUT INSERTED.id
-      SELECT s.id, @type, @amountLc, @amountSys, 'pending', GETUTCDATE(), @remarks
+      SELECT s.subcontractor_id, s.id, @type, @amountLc, @amountSys, 'pending', GETUTCDATE(), @remarks
       FROM [subcon].[shipment_orders] s
       WHERE s.id = @shipmentId AND s.subcontractor_id = @subcontractorId
     `,
@@ -236,6 +236,113 @@ async function requestAdvance(databaseName, { shipmentId, type, amount, amountSy
 
   await subconCommitService.commit(databaseName, 'subcon.advance_requests', 'C', result[0]?.id);
   return { success: true, message: 'Advance request queued for SAP B1.' };
+}
+
+async function listAdvanceRequests(databaseName, subcontractorId) {
+  return db.executeQuery(
+    databaseName,
+    `
+      SELECT id, shipment_id, advance_type, amount_requested_lc, amount_requested_sys,
+             status, sap_down_payment_ref, requested_at, remarks, expense_id,
+             sap_expense_lineid, subcontractor_id
+      FROM [subcon].[advance_requests]
+      WHERE subcontractor_id = @subId
+      ORDER BY requested_at DESC, id DESC
+    `,
+    { subId: subcontractorId },
+    false
+  );
+}
+
+async function getAdvanceRequestById(databaseName, advanceRequestId, subcontractorId) {
+  const rows = await db.executeQuery(
+    databaseName,
+    `
+      SELECT id, shipment_id, advance_type, amount_requested_lc, amount_requested_sys,
+             status, sap_down_payment_ref, requested_at, remarks, expense_id,
+             sap_expense_lineid, subcontractor_id
+      FROM [subcon].[advance_requests]
+      WHERE id = @id AND subcontractor_id = @subId
+    `,
+    { id: advanceRequestId, subId: subcontractorId },
+    false
+  );
+
+  return rows && rows.length > 0 ? rows[0] : null;
+}
+
+async function updateAdvanceRequest(databaseName, advanceRequestId, payload, subcontractorId) {
+  const allowedFields = [
+    'shipment_id',
+    'advance_type',
+    'amount_requested_lc',
+    'amount_requested_sys',
+    'requested_at',
+    'remarks'
+  ];
+  const updates = [];
+  const params = { id: advanceRequestId, subId: subcontractorId };
+  const updatesShipment = payload.shipment_id !== undefined;
+
+  allowedFields.forEach((field) => {
+    if (payload[field] !== undefined) {
+      updates.push(`${field} = @${field}`);
+      params[field] = payload[field];
+    }
+  });
+
+  if (updates.length === 0) {
+    const error = new Error('No valid fields provided for update.');
+    error.code = 'INVALID';
+    throw error;
+  }
+
+  const shipmentOwnershipFilter = updatesShipment
+    ? 'AND EXISTS (SELECT 1 FROM [subcon].[shipment_orders] s WHERE s.id = @shipment_id AND s.subcontractor_id = @subId)'
+    : '';
+  const updatedRows = await db.executeQuery(
+    databaseName,
+    `
+      UPDATE [subcon].[advance_requests]
+      SET ${updates.join(', ')}
+      OUTPUT INSERTED.id
+      WHERE id = @id AND subcontractor_id = @subId
+      ${shipmentOwnershipFilter}
+    `,
+    params,
+    false
+  );
+
+  if (!updatedRows || updatedRows.length === 0) {
+    const error = new Error('Advance request not found for the authenticated subcontractor');
+    error.code = 'NOT_FOUND';
+    throw error;
+  }
+
+  await subconCommitService.commit(databaseName, 'subcon.advance_requests', 'U', advanceRequestId);
+  return { success: true, message: 'Advance request updated successfully.' };
+}
+
+async function deleteAdvanceRequest(databaseName, advanceRequestId, subcontractorId) {
+  const deletedRows = await db.executeQuery(
+    databaseName,
+    `
+      DELETE FROM [subcon].[advance_requests]
+      OUTPUT DELETED.id
+      WHERE id = @id AND subcontractor_id = @subId
+    `,
+    { id: advanceRequestId, subId: subcontractorId },
+    false
+  );
+
+  if (!deletedRows || deletedRows.length === 0) {
+    const error = new Error('Advance request not found for the authenticated subcontractor');
+    error.code = 'NOT_FOUND';
+    throw error;
+  }
+
+  await subconCommitService.commit(databaseName, 'subcon.advance_requests', 'D', advanceRequestId);
+  return { success: true, message: 'Advance request deleted successfully.' };
 }
 
 async function getFinancials(databaseName, subcontractorId) {
@@ -494,6 +601,10 @@ module.exports = {
   getActionCenter,
   updateMilestones,
   requestAdvance,
+  listAdvanceRequests,
+  getAdvanceRequestById,
+  updateAdvanceRequest,
+  deleteAdvanceRequest,
   getFinancials,
   getDashboardOverview,
   uploadDocuments

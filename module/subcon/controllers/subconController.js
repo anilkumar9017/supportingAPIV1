@@ -196,6 +196,72 @@ async function requestAdvance(req, res) {
   }
 }
 
+async function listAdvanceRequests(req, res) {
+  try {
+    const result = await subconService.listAdvanceRequests(req.databaseName, req.user.subcontractor_id);
+    res.json({ success: true, data: result });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message || 'Failed to fetch advance requests' });
+  }
+}
+
+async function getAdvanceRequestById(req, res) {
+  try {
+    const result = await subconService.getAdvanceRequestById(
+      req.databaseName,
+      req.params.id,
+      req.user.subcontractor_id
+    );
+
+    if (!result) {
+      return res.status(404).json({ success: false, message: 'Advance request not found' });
+    }
+
+    res.json({ success: true, data: result });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message || 'Failed to fetch advance request' });
+  }
+}
+
+async function updateAdvanceRequest(req, res) {
+  try {
+    const result = await subconService.updateAdvanceRequest(
+      req.databaseName,
+      req.params.id,
+      req.body || {},
+      req.user.subcontractor_id
+    );
+    res.json(result);
+  } catch (error) {
+    if (error && error.code === 'INVALID') {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+
+    if (error && error.code === 'NOT_FOUND') {
+      return res.status(404).json({ success: false, message: error.message });
+    }
+
+    res.status(500).json({ success: false, message: error.message || 'Failed to update advance request' });
+  }
+}
+
+async function deleteAdvanceRequest(req, res) {
+  try {
+    const result = await subconService.deleteAdvanceRequest(
+      req.databaseName,
+      req.params.id,
+      req.user.subcontractor_id
+    );
+    res.json(result);
+  } catch (error) {
+    if (error && error.code === 'NOT_FOUND') {
+      return res.status(404).json({ success: false, message: error.message });
+    }
+
+    res.status(500).json({ success: false, message: error.message || 'Failed to delete advance request' });
+  }
+}
+
 async function getFinancials(req, res) {
   try {
     const result = await subconService.getFinancials(req.databaseName, req.user.subcontractor_id);
@@ -262,6 +328,10 @@ module.exports = {
   acceptAgreement,
   updateMilestones,
   requestAdvance,
+  listAdvanceRequests,
+  getAdvanceRequestById,
+  updateAdvanceRequest,
+  deleteAdvanceRequest,
   getFinancials,
   getDashboardOverview,
   getActionCenter,

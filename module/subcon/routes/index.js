@@ -605,6 +605,8 @@ router.post('/load-agreements/accept', subconLoadAgreementController.acceptAgree
  */
 router.get('/shipments', subconShipmentController.getShipments);
 
+router.get('/shipments/advance', subconController.listAdvanceRequests);
+
 /**
  * @swagger
  * /api/subcon/shipmentPOD:
@@ -1299,8 +1301,131 @@ router.post('/shipments/milestone', subconController.updateMilestones);
  *     responses:
  *       200:
  *         description: Advance request created
+ *   get:
+ *     summary: List advance requests for the authenticated subcontractor
+ *     tags: [Subcon]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Advance requests
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                       shipment_id:
+ *                         type: integer
+ *                       advance_type:
+ *                         type: string
+ *                       amount_requested_lc:
+ *                         type: number
+ *                       amount_requested_sys:
+ *                         type: number
+ *                       status:
+ *                         type: string
+ *                       sap_down_payment_ref:
+ *                         type: string
+ *                       requested_at:
+ *                         type: string
+ *                         format: date-time
+ *                       remarks:
+ *                         type: string
+ *                       expense_id:
+ *                         type: integer
+ *                       sap_expense_lineid:
+ *                         type: integer
+ *                       subcontractor_id:
+ *                         type: integer
  */
 router.post('/shipments/advance', subconController.requestAdvance);
+
+/**
+ * @swagger
+ * /api/subcon/shipments/advance/{id}:
+ *   get:
+ *     summary: Get an advance request by id
+ *     tags: [Subcon]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Advance request details
+ *       404:
+ *         description: Advance request not found
+ *   put:
+ *     summary: Update an advance request
+ *     tags: [Subcon]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               shipment_id:
+ *                 type: integer
+ *               advance_type:
+ *                 type: string
+ *               amount_requested_lc:
+ *                 type: number
+ *               amount_requested_sys:
+ *                 type: number
+ *               requested_at:
+ *                 type: string
+ *                 format: date-time
+ *               remarks:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Advance request updated
+ *       400:
+ *         description: No editable fields provided
+ *       404:
+ *         description: Advance request or shipment not found
+ *   delete:
+ *     summary: Delete an advance request
+ *     tags: [Subcon]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Advance request deleted
+ *       404:
+ *         description: Advance request not found
+ */
+router.get('/shipments/advance/:id', subconController.getAdvanceRequestById);
+router.put('/shipments/advance/:id', subconController.updateAdvanceRequest);
+router.delete('/shipments/advance/:id', subconController.deleteAdvanceRequest);
 
 /**
  * @swagger
