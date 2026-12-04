@@ -238,7 +238,7 @@ async function requestAdvance(databaseName, { shipmentId, type, amount, amountSy
   return { success: true, message: 'Advance request queued for SAP B1.' };
 }
 
-async function listAdvanceRequests(databaseName, subcontractorId) {
+async function listAdvanceRequests(databaseName, subcontractorId, shipmentId = null) {
   return db.executeQuery(
     databaseName,
     `
@@ -247,9 +247,10 @@ async function listAdvanceRequests(databaseName, subcontractorId) {
              sap_expense_lineid, subcontractor_id
       FROM [subcon].[advance_requests]
       WHERE subcontractor_id = @subId
+        AND (@shipmentId IS NULL OR shipment_id = @shipmentId)
       ORDER BY requested_at DESC, id DESC
     `,
-    { subId: subcontractorId },
+    { subId: subcontractorId, shipmentId },
     false
   );
 }

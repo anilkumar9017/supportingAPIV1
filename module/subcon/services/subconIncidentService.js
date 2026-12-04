@@ -1,16 +1,17 @@
 const db = require('../../../config/database');
 
-async function getIncidents(databaseName, subcontractorId) {
+async function getIncidents(databaseName, subcontractorId, shipmentId = null) {
   const query = `
     SELECT id, subcontractor_id, shipment_id, incident_type, incident_description, reported_at,
            is_resolved, severity, incident_location, resolution_notes, createdate, updatedate,
            createdby, updatedby, log_inst
     FROM [subcon].[incidents]
     WHERE subcontractor_id = @subId
+      AND (@shipmentId IS NULL OR shipment_id = @shipmentId)
     ORDER BY reported_at DESC, id DESC
   `;
 
-  return db.executeQuery(databaseName, query, { subId: subcontractorId }, false);
+  return db.executeQuery(databaseName, query, { subId: subcontractorId, shipmentId }, false);
 }
 
 async function getIncidentById(databaseName, incidentId, subcontractorId) {

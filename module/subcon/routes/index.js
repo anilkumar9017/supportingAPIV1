@@ -1131,6 +1131,13 @@ router.put('/vehicles/:id', validateVehicleUpdate, subconVehicleController.updat
  *     tags: [Subcon]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: shipmentId
+ *         schema:
+ *           type: integer
+ *         required: false
+ *         description: Filter incidents by shipment ID
  *     responses:
  *       200:
  *         description: List of incidents
@@ -1306,6 +1313,13 @@ router.post('/shipments/milestone', subconController.updateMilestones);
  *     tags: [Subcon]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: shipmentId
+ *         schema:
+ *           type: integer
+ *         required: false
+ *         description: Filter advance requests by shipment ID
  *     responses:
  *       200:
  *         description: Advance requests
@@ -1440,6 +1454,11 @@ router.delete('/shipments/advance/:id', subconController.deleteAdvanceRequest);
  *         name: status
  *         schema:
  *           type: string
+ *       - in: query
+ *         name: shipmentId
+ *         schema:
+ *           type: integer
+ *         description: Filter demurrage claims by shipment ID
  *     responses:
  *       200:
  *         description: List of demurrage claims

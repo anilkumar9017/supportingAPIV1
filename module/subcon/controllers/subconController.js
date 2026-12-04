@@ -198,7 +198,11 @@ async function requestAdvance(req, res) {
 
 async function listAdvanceRequests(req, res) {
   try {
-    const result = await subconService.listAdvanceRequests(req.databaseName, req.user.subcontractor_id);
+    const result = await subconService.listAdvanceRequests(
+      req.databaseName,
+      req.user.subcontractor_id,
+      req.query.shipmentId || null
+    );
     res.json({ success: true, data: result });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message || 'Failed to fetch advance requests' });

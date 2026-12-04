@@ -2,7 +2,11 @@ const subconIncidentService = require('../services/subconIncidentService');
 
 async function listIncidents(req, res) {
   try {
-    const result = await subconIncidentService.getIncidents(req.databaseName, req.user.subcontractor_id);
+    const result = await subconIncidentService.getIncidents(
+      req.databaseName,
+      req.user.subcontractor_id,
+      req.query.shipmentId || null
+    );
     res.json({ success: true, data: result });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message || 'Failed to fetch incidents' });

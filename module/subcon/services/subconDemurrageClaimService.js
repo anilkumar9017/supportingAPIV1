@@ -1,7 +1,7 @@
 const db = require('../../../config/database');
 
 async function listDemurrageClaims(databaseName, subcontractorId, filters = {}) {
-  const { status } = filters;
+  const { status, shipmentId } = filters;
   const params = { subId: subcontractorId };
 
   let query = `
@@ -30,6 +30,11 @@ async function listDemurrageClaims(databaseName, subcontractorId, filters = {}) 
   if (status) {
     query += ' AND dc.status = @status';
     params.status = status;
+  }
+
+  if (shipmentId) {
+    query += ' AND dc.shipment_id = @shipmentId';
+    params.shipmentId = shipmentId;
   }
 
   query += ' ORDER BY dc.created_at DESC, dc.id DESC';
