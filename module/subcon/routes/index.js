@@ -565,7 +565,7 @@ router.post('/load-agreements/accept', subconLoadAgreementController.acceptAgree
  *         required: false
  *         schema:
  *           type: string
- *           enum: [dispatched, in_transit, delayed]
+ *           enum: [dispatched, in_transit, delayed, complete]
  *         description: Filter shipments by status. Defaults to all active shipment statuses.
  *     responses:
  *       200:
