@@ -2,7 +2,21 @@ const subconShipmentService = require('../services/subconShipmentService');
 
 async function getShipments(req, res) {
   try {
-    const result = await subconShipmentService.getShipments(req.databaseName, req.user.subcontractor_id);
+    const { status } = req.query;
+    const validStatuses = ['dispatched', 'in_transit', 'delayed', 'complete'];
+
+    if (status !== undefined && !validStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid status. Allowed values: ${validStatuses.join(', ')}`
+      });
+    }
+
+    const result = await subconShipmentService.getShipments(
+      req.databaseName,
+      req.user.subcontractor_id,
+      status || null
+    );
     res.json({ success: true, data: result });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message || 'Failed to fetch shipments' });

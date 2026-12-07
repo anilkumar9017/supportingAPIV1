@@ -559,6 +559,14 @@ router.post('/load-agreements/accept', subconLoadAgreementController.acceptAgree
  *     tags: [Subcon]
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [dispatched, in_transit, delayed]
+ *         description: Filter shipments by status. Defaults to all active shipment statuses.
  *     responses:
  *       200:
  *         description: List of shipments

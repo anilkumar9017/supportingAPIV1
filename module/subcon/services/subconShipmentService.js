@@ -1,17 +1,19 @@
 const db = require('../../../config/database');
 const subconCommitService = require('./subconCommitService');
 
-async function getShipments(databaseName, subcontractorId) {
+async function getShipments(databaseName, subcontractorId, status = null) {
   const query = `
     SELECT s.id, s.dcc_shipment_ref, v.vehicle_reg_no, s.origin_location, s.destination_location,
            s.dep_origin_time, s.arr_border1_time, s.dep_border1_time,
            s.arr_border2_time, s.dep_border2_time, s.arr_dest_time, s.offloaded_time, s.status, s.exception
     FROM [subcon].[shipment_orders] s
     INNER JOIN [subcon].[vehicles] v ON s.vehicle_id = v.id
-    WHERE s.subcontractor_id = @subId AND s.status IN ('dispatched', 'in_transit', 'delayed')
+    WHERE s.subcontractor_id = @subId
+      AND s.status IN ('dispatched', 'in_transit', 'delayed', 'complete')
+      AND (@status IS NULL OR s.status = @status)
   `;
 
-  return db.executeQuery(databaseName, query, { subId: subcontractorId }, false);
+  return db.executeQuery(databaseName, query, { subId: subcontractorId, status }, false);
 }
 
 async function getShipmentsPOD(databaseName, subcontractorId, status) {
